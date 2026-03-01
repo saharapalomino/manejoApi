@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Taller de Consumo de APIs — JavaScript Moderno</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0d0d0d; --surface:#161616; --surface-2:#1e1e1e; --border:#2a2a2a;
+      --accent:#e8ff47; --accent-2:#47c8ff; --accent-poke:#ff4747;
+      --text:#f0f0f0; --text-muted:#777; --text-dim:#444;
+      --error:#ff4747; --radius:6px; --radius-lg:12px;
+      --font-display:'Syne',sans-serif; --font-mono:'Space Mono',monospace;
+      --transition:0.2s ease;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{scroll-behavior:smooth}
+    body{background:var(--bg);color:var(--text);font-family:var(--font-display);font-size:16px;line-height:1.6;min-height:100vh}
+    a{color:var(--accent-2);text-decoration:none}
+    a:hover{text-decoration:underline}
+    code{font-family:var(--font-mono);background:#1e2a12;color:var(--accent);padding:2px 6px;border-radius:3px;font-size:.8em}
+    .site-header{background:var(--surface);border-bottom:2px solid var(--border);padding:2rem 1.5rem 0;position:sticky;top:0;z-index:100}
+    .header-content{max-width:900px;margin:0 auto 1.5rem}
+    .badge{display:inline-block;font-family:var(--font-mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.15em;color:var(--bg);background:var(--accent);padding:3px 10px;border-radius:2px;margin-bottom:.75rem}
+    .site-header h1{font-size:clamp(1.8rem,5vw,3rem);font-weight:800;line-height:1.1;letter-spacing:-.02em}
+    .site-header h1 em{font-style:normal;color:var(--accent)}
+    .subtitle{font-family:var(--font-mono);font-size:.75rem;color:var(--text-muted);margin-top:.5rem;letter-spacing:.05em}
+    .tab-nav{max-width:900px;margin:0 auto;display:flex;border-top:1px solid var(--border)}
+    .tab-btn{background:none;border:none;color:var(--text-muted);font-family:var(--font-display);font-size:.9rem;font-weight:600;padding:.75rem 1.25rem;cursor:pointer;transition:color var(--transition);border-bottom:3px solid transparent;margin-bottom:-2px}
+    .tab-btn:hover{color:var(--text)}
+    .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent)}
+    .main-content{max-width:900px;margin:0 auto;padding:2rem 1.5rem 4rem}
+    .tab-panel{display:none}
+    .tab-panel.active{display:block;animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .section-intro{margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+    .section-intro h2{font-size:1.6rem;font-weight:800;margin-bottom:.4rem}
+    .section-intro h2 span{color:var(--accent)}
+    .section-intro p{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted)}
+    .btn{display:inline-flex;align-items:center;gap:.5rem;padding:.7rem 1.4rem;border:none;border-radius:var(--radius);font-family:var(--font-display);font-size:.9rem;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s}
+    .btn:active{transform:scale(.97)}
+    .btn-primary{background:var(--accent);color:#000}
+    .btn-primary:hover{box-shadow:0 0 20px rgba(232,255,71,.3)}
+    .btn-pokemon{background:var(--accent-poke);color:#fff}
+    .btn-pokemon:hover{box-shadow:0 0 20px rgba(255,71,71,.3)}
+    .btn-sm{padding:.45rem 1rem;font-size:.8rem;background:var(--surface-2);color:var(--text);border:1px solid var(--border)}
+    .controls-bar{display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap}
+    .badge-count{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted)}
+    .loader-container{display:flex;flex-direction:column;align-items:center;gap:1rem;padding:3rem 0}
+    .loader-ring{width:44px;height:44px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+    .loader-pokemon{border-top-color:var(--accent-poke)}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader-text{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted)}
+    .error-card{display:flex;align-items:center;gap:1rem;background:rgba(255,71,71,.08);border:1px solid rgba(255,71,71,.3);border-radius:var(--radius-lg);padding:1.25rem 1.5rem;margin:1rem 0;flex-wrap:wrap}
+    .error-icon{font-size:1.5rem}
+    .error-card p{flex:1;color:#ff9999;font-size:.9rem}
+    .validation-msg{font-family:var(--font-mono);font-size:.8rem;color:var(--error);margin-top:.5rem}
+    .hidden{display:none!important}
+    /* Gallery */
+    .image-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+    .img-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);cursor:pointer;transition:transform var(--transition),border-color var(--transition),box-shadow var(--transition);display:flex;flex-direction:column}
+    .img-card:hover{transform:translateY(-4px);border-color:var(--accent);box-shadow:0 8px 24px rgba(232,255,71,.12)}
+    .img-thumb{width:100%;aspect-ratio:4/3;overflow:hidden;border-radius:var(--radius-lg) var(--radius-lg) 0 0;flex-shrink:0}
+    .img-thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:grayscale(15%);transition:filter var(--transition),transform var(--transition)}
+    .img-card:hover .img-thumb img{filter:grayscale(0%);transform:scale(1.04)}
+    .img-info{padding:1rem 1.1rem 1.2rem;display:flex;flex-direction:column;gap:.55rem;border-top:1px solid var(--border);background:var(--surface);border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+    .img-meta{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+    .img-badge{font-family:var(--font-mono);font-size:.65rem;color:var(--bg);background:var(--accent);padding:2px 8px;border-radius:3px;font-weight:700;white-space:nowrap}
+    .img-album{font-family:var(--font-mono);font-size:.65rem;color:var(--text-muted);white-space:nowrap}
+    .img-title{font-size:.82rem;color:var(--text);line-height:1.5;word-break:break-word;text-transform:capitalize}
+    /* Weather */
+    .search-box{display:flex;gap:.75rem;margin-bottom:.5rem;flex-wrap:wrap}
+    .input-wrapper{flex:1;display:flex;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:0 1rem;min-width:220px;transition:border-color var(--transition)}
+    .input-wrapper:focus-within{border-color:var(--accent-2);box-shadow:0 0 0 3px rgba(71,200,255,.1)}
+    .input-icon{font-size:1.1rem;margin-right:.5rem}
+    .text-input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:var(--font-display);font-size:.95rem;padding:.75rem 0}
+    .text-input::placeholder{color:var(--text-dim)}
+    .weather-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem;margin-top:1.5rem;animation:fadeIn .4s ease}
+    .weather-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:1.5rem}
+    .weather-header h3{font-size:1.8rem;font-weight:800}
+    .weather-sub{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted);margin-top:.2rem}
+    .weather-body{margin-bottom:1.5rem}
+    .weather-temp-big{font-size:4rem;font-weight:800;line-height:1;color:var(--accent-2)}
+    .weather-temp-big sup{font-size:2rem;vertical-align:super;font-weight:400}
+    .weather-desc{font-family:var(--font-mono);font-size:.85rem;color:var(--text-muted);text-transform:capitalize;margin-top:.4rem}
+    .weather-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border);border-radius:var(--radius);overflow:hidden}
+    .weather-stat{background:var(--surface-2);padding:1rem;display:flex;flex-direction:column;gap:.3rem}
+    .stat-label{font-family:var(--font-mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted)}
+    .stat-value{font-size:1.1rem;font-weight:700;color:var(--text)}
+    .api-note{margin-top:1.5rem;background:rgba(71,200,255,.05);border:1px solid rgba(71,200,255,.2);border-radius:var(--radius);padding:1rem 1.25rem;font-size:.85rem;color:#88c8dd;line-height:1.7}
+    /* Pokédex */
+    .pokemon-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:2rem;margin-top:1.5rem;animation:fadeIn .4s ease;max-width:560px}
+    .pokemon-header{display:flex;align-items:center;gap:1.5rem;margin-bottom:1.5rem}
+    .pokemon-img-wrap{background:var(--surface-2);border-radius:var(--radius-lg);padding:1rem;flex-shrink:0}
+    .pokemon-img-wrap img{width:120px;height:120px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 4px 12px rgba(255,71,71,.3))}
+    .pokemon-id{font-family:var(--font-mono);font-size:.8rem;color:var(--text-muted);display:block;margin-bottom:.25rem}
+    .pokemon-identity h3{font-size:2rem;font-weight:800;text-transform:capitalize;margin-bottom:.5rem}
+    .pokemon-types{display:flex;gap:.5rem;flex-wrap:wrap}
+    .type-badge{font-family:var(--font-mono);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;padding:4px 10px;border-radius:50px;color:#fff}
+    .type-fire{background:#e25822}.type-water{background:#0099cc}.type-grass{background:#3b7a2a}
+    .type-electric{background:#c8a800;color:#000}.type-psychic{background:#a0008e}.type-ice{background:#2196c4}
+    .type-dragon{background:#3a1dcf}.type-dark{background:#312a2a}.type-fairy{background:#c8609a}
+    .type-fighting{background:#8e2918}.type-poison{background:#7b3f8c}.type-ground{background:#8a6620}
+    .type-rock{background:#6a6040}.type-bug{background:#6a8a2a}.type-ghost{background:#4a3a6a}
+    .type-steel{background:#5a7a8a}.type-flying{background:#4a72c4}.type-normal{background:#5a5a5a}
+    .pokemon-stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:1.5rem}
+    .pstat{background:var(--surface-2);padding:.75rem 1rem;display:flex;flex-direction:column;gap:.2rem}
+    .pstat-label{font-family:var(--font-mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted)}
+    .pstat-value{font-size:1rem;font-weight:700}
+    .pokemon-abilities,.pokemon-base-stats{margin-bottom:1.5rem}
+    .pokemon-abilities h4,.pokemon-base-stats h4{font-family:var(--font-mono);font-size:.7rem;text-transform:uppercase;letter-spacing:.15em;color:var(--text-muted);margin-bottom:.75rem}
+    .abilities-tags{display:flex;gap:.5rem;flex-wrap:wrap}
+    .ability-tag{background:var(--surface-2);border:1px solid var(--border);border-radius:50px;padding:4px 12px;font-family:var(--font-mono);font-size:.75rem;text-transform:capitalize;color:var(--accent-2)}
+    .stats-bars{display:flex;flex-direction:column;gap:.5rem}
+    .stat-row{display:grid;grid-template-columns:80px 32px 1fr;align-items:center;gap:.75rem}
+    .stat-row-name{font-family:var(--font-mono);font-size:.65rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted)}
+    .stat-row-val{font-family:var(--font-mono);font-size:.75rem;font-weight:700;text-align:right}
+    .stat-bar-bg{background:var(--surface-2);border-radius:50px;height:6px;overflow:hidden}
+    .stat-bar-fill{height:100%;border-radius:50px;background:var(--accent-poke);transition:width .8s ease}
+    .site-footer{text-align:center;padding:1.5rem;border-top:1px solid var(--border);font-family:var(--font-mono);font-size:.7rem;color:var(--text-dim)}
+    @media(max-width:600px){
+      .site-header{padding:1.25rem 1rem 0}.main-content{padding:1.5rem 1rem 3rem}
+      .tab-btn{padding:.65rem .85rem;font-size:.8rem}.image-grid{grid-template-columns:repeat(2,1fr)}
+      .pokemon-header{flex-direction:column;text-align:center}.pokemon-types{justify-content:center}
+      .search-box{flex-direction:column}.input-wrapper{min-width:100%}
+    }
+  </style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-content">
+    <span class="badge">JavaScript Moderno</span>
+    <h1>Taller de Consumo de <em>APIs</em></h1>
+    <p class="subtitle">Async/Await · Fetch · Promesas · Manejo de Errores · DOM</p>
+  </div>
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="galeria">📷 Galería</button>
+    <button class="tab-btn" data-tab="clima">🌤 Clima</button>
+    <button class="tab-btn" data-tab="pokedex">⚡ Pokédex</button>
+  </nav>
+</header>
+
+<main class="main-content">
+
+  <!-- EJERCICIO 1 -->
+  <section id="tab-galeria" class="tab-panel active">
+    <div class="section-intro">
+      <h2>Ejercicio 1 — <span>Galería de Imágenes</span></h2>
+      <p>Consume <code>JSONPlaceholder /photos</code>. Async/Await + Fetch + Renderizado DOM.</p>
+    </div>
+    <div class="controls-bar">
+      <button id="btn-load-gallery" class="btn btn-primary"><span>⬇</span> Cargar Imágenes</button>
+      <div id="gallery-count" class="badge-count"></div>
+    </div>
+    <div id="gallery-loader" class="loader-container hidden">
+      <div class="loader-ring"></div>
+      <p class="loader-text">Obteniendo imágenes desde la API…</p>
+    </div>
+    <div id="gallery-error" class="error-card hidden">
+      <span class="error-icon">⚠</span>
+      <p id="gallery-error-msg"></p>
+      <button class="btn btn-sm" onclick="galleryApp.load()">Reintentar</button>
+    </div>
+    <div id="gallery-grid" class="image-grid"></div>
+  </section>
+
+  <!-- EJERCICIO 2 -->
+  <section id="tab-clima" class="tab-panel">
+    <div class="section-intro">
+      <h2>Ejercicio 2 — <span>App del Clima</span></h2>
+      <p>Consume <code>Open-Meteo API</code> (gratuita, sin API Key). Validación + mensajes dinámicos.</p>
+    </div>
+    <div class="search-box">
+      <div class="input-wrapper">
+        <span class="input-icon">🏙</span>
+        <input type="text" id="city-input" class="text-input" placeholder="Escribe una ciudad… ej: Bogotá" maxlength="60" autocomplete="off"/>
+      </div>
+      <button id="btn-search-weather" class="btn btn-primary">Buscar →</button>
+    </div>
+    <p id="weather-validation" class="validation-msg hidden"></p>
+    <div id="weather-loader" class="loader-container hidden">
+      <div class="loader-ring"></div><p class="loader-text">Consultando clima…</p>
+    </div>
+    <div id="weather-error" class="error-card hidden">
+      <span class="error-icon">⚠</span><p id="weather-error-msg"></p>
+    </div>
+    <div id="weather-card" class="weather-card hidden">
+      <div class="weather-header">
+        <div>
+          <h3 id="weather-city">--</h3>
+          <p id="weather-country" class="weather-sub">--</p>
+        </div>
+        <div id="weather-emoji" style="font-size:3.5rem;line-height:1"></div>
+      </div>
+      <div class="weather-body">
+        <div class="weather-temp-big"><span id="weather-temp">--</span><sup>°C</sup></div>
+        <p id="weather-desc" class="weather-desc">--</p>
+      </div>
+      <div class="weather-grid">
+        <div class="weather-stat"><span class="stat-label">Sensación</span><span class="stat-value" id="weather-feels">--</span></div>
+        <div class="weather-stat"><span class="stat-label">Humedad</span><span class="stat-value" id="weather-humidity">--</span></div>
+        <div class="weather-stat"><span class="stat-label">Viento</span><span class="stat-value" id="weather-wind">--</span></div>
+        <div class="weather-stat"><span class="stat-label">Visibilidad</span><span class="stat-value" id="weather-visibility">--</span></div>
+      </div>
+    </div>
+    <div class="api-note">
+      <strong>📌 Nota:</strong> Usa <a href="https://open-meteo.com" target="_blank">Open-Meteo</a> — gratuita, sin registro.<br>
+      <strong>Demo offline incluye:</strong> Bogotá, Medellín, Cali, Barranquilla, Cartagena, Recife, São Paulo, Rio de Janeiro, Manaus, Fortaleza, Salvador, Lima, Buenos Aires, Santiago, Caracas, Quito, Madrid, Tokyo, París, Londres, Berlín, Roma y más.<br>En tu navegador propio funciona con <strong>cualquier ciudad del mundo</strong>.
+    </div>
+  </section>
+
+  <!-- EJERCICIO 3 -->
+  <section id="tab-pokedex" class="tab-panel">
+    <div class="section-intro">
+      <h2>Ejercicio 3 — <span>Pokédex</span></h2>
+      <p>Consume <code>PokeAPI</code>. Búsqueda dinámica + tarjeta de datos + loader.</p>
+    </div>
+    <div class="search-box">
+      <div class="input-wrapper">
+        <span class="input-icon">⚡</span>
+        <input type="text" id="pokemon-input" class="text-input" placeholder="Nombre o número… ej: pikachu, 25" maxlength="30" autocomplete="off"/>
+      </div>
+      <button id="btn-search-pokemon" class="btn btn-pokemon">Buscar →</button>
+    </div>
+    <p id="pokemon-validation" class="validation-msg hidden"></p>
+    <div id="pokemon-loader" class="loader-container hidden">
+      <div class="loader-ring loader-pokemon"></div><p class="loader-text">Buscando en la Pokédex…</p>
+    </div>
+    <div id="pokemon-error" class="error-card hidden">
+      <span class="error-icon">⚠</span><p id="pokemon-error-msg"></p>
+    </div>
+    <div id="pokemon-card" class="pokemon-card hidden">
+      <div class="pokemon-header">
+        <div class="pokemon-img-wrap"><img id="pokemon-img" src="" alt=""/></div>
+        <div class="pokemon-identity">
+          <span id="pokemon-id" class="pokemon-id">#---</span>
+          <h3 id="pokemon-name">--</h3>
+          <div id="pokemon-types" class="pokemon-types"></div>
+        </div>
+      </div>
+      <div class="pokemon-stats-grid">
+        <div class="pstat"><span class="pstat-label">Altura</span><span class="pstat-value" id="pokemon-height">--</span></div>
+        <div class="pstat"><span class="pstat-label">Peso</span><span class="pstat-value" id="pokemon-weight">--</span></div>
+      </div>
+      <div class="pokemon-abilities"><h4>Habilidades</h4><div id="pokemon-abilities-list" class="abilities-tags"></div></div>
+      <div class="pokemon-base-stats"><h4>Estadísticas Base</h4><div id="pokemon-stats-bars" class="stats-bars"></div></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Taller de APIs · JavaScript Moderno · Fetch · Async/Await · DOM</p>
+</footer>
+
+<script>
+/* ─── TABS ─── */
+(function(){
+  const btns=document.querySelectorAll('.tab-btn');
+  const panels=document.querySelectorAll('.tab-panel');
+  function activate(n){
+    btns.forEach(b=>b.classList.remove('active'));
+    panels.forEach(p=>p.classList.remove('active'));
+    const b=document.querySelector(`.tab-btn[data-tab="${n}"]`);
+    const p=document.getElementById(`tab-${n}`);
+    if(b)b.classList.add('active');
+    if(p)p.classList.add('active');
+  }
+  btns.forEach(b=>b.addEventListener('click',()=>activate(b.dataset.tab)));
+  document.addEventListener('keydown',e=>{
+    if(document.activeElement.tagName==='INPUT')return;
+    ({1:'galeria',2:'clima',3:'pokedex'})[e.key]&&activate(({1:'galeria',2:'clima',3:'pokedex'})[e.key]);
+  });
+  activate('galeria');
+})();
+
+/* ─── DATOS DEMO ─── */
+const DEMO_PHOTOS=(()=>{
+  const titles=["accusamus beatae ad facilis cum similique","reprehenderit est deserunt velit ipsam","officia porro iure quia iusto qui ipsa","culpa odio esse rerum omnis laboriosam","natus nisi omnis corporis facere molestiae","accusamus ea aliquid et amet sequi nemo","officia delectus consequatur vero aut veniam","aut porro officiis laborum odit ea vitae","magnam reprehenderit rerum ipsam vero blanditiis","debitis ut perspiciatis doloremque aut autem","temporibus sit alias delectus eligendi possimus","in quas nihil est reprehenderit et enim","velit non voluptatum adipisci harum labore","rerum laborum voluptatibus ipsum quo est","dolorum ut in voluptas mollitia et saepe","voluptatum repudiandae qui necessitatibus beatae","possimus ut esse omnis voluptas quam quis","voluptatem aut excepturi quasi asperiores","laudantium enim quisquam dignissimos dolores","rerum labore ipsa voluptas perferendis"];
+  return titles.map((t,i)=>({id:i+1,albumId:Math.ceil((i+1)/10),title:t}));
+})();
+
+const DEMO_WEATHER={
+  // Colombia
+  "bogotá":{name:"Bogotá",country:"Colombia",temp:14,feelsLike:12,humidity:80,windspeed:2.1,visibility:"8.0",wmoCode:2},
+  "bogota":{name:"Bogotá",country:"Colombia",temp:14,feelsLike:12,humidity:80,windspeed:2.1,visibility:"8.0",wmoCode:2},
+  "medellín":{name:"Medellín",country:"Colombia",temp:24,feelsLike:26,humidity:65,windspeed:1.4,visibility:"10.0",wmoCode:1},
+  "medellin":{name:"Medellín",country:"Colombia",temp:24,feelsLike:26,humidity:65,windspeed:1.4,visibility:"10.0",wmoCode:1},
+  "cali":{name:"Cali",country:"Colombia",temp:27,feelsLike:29,humidity:60,windspeed:1.2,visibility:"10.0",wmoCode:0},
+  "barranquilla":{name:"Barranquilla",country:"Colombia",temp:32,feelsLike:36,humidity:75,windspeed:3.5,visibility:"10.0",wmoCode:1},
+  "cartagena":{name:"Cartagena",country:"Colombia",temp:31,feelsLike:35,humidity:80,windspeed:3.0,visibility:"10.0",wmoCode:1},
+  "bucaramanga":{name:"Bucaramanga",country:"Colombia",temp:26,feelsLike:28,humidity:62,windspeed:1.8,visibility:"12.0",wmoCode:0},
+  // Brasil
+  "recife":{name:"Recife",country:"Brasil",temp:29,feelsLike:33,humidity:82,windspeed:4.2,visibility:"9.0",wmoCode:80},
+  "são paulo":{name:"São Paulo",country:"Brasil",temp:22,feelsLike:21,humidity:70,windspeed:2.5,visibility:"10.0",wmoCode:2},
+  "sao paulo":{name:"São Paulo",country:"Brasil",temp:22,feelsLike:21,humidity:70,windspeed:2.5,visibility:"10.0",wmoCode:2},
+  "rio de janeiro":{name:"Rio de Janeiro",country:"Brasil",temp:28,feelsLike:31,humidity:78,windspeed:3.0,visibility:"11.0",wmoCode:1},
+  "brasília":{name:"Brasília",country:"Brasil",temp:25,feelsLike:24,humidity:55,windspeed:2.0,visibility:"12.0",wmoCode:0},
+  "brasilia":{name:"Brasília",country:"Brasil",temp:25,feelsLike:24,humidity:55,windspeed:2.0,visibility:"12.0",wmoCode:0},
+  "salvador":{name:"Salvador",country:"Brasil",temp:28,feelsLike:31,humidity:80,windspeed:3.8,visibility:"10.0",wmoCode:1},
+  "fortaleza":{name:"Fortaleza",country:"Brasil",temp:30,feelsLike:34,humidity:78,windspeed:5.0,visibility:"10.0",wmoCode:0},
+  "manaus":{name:"Manaus",country:"Brasil",temp:31,feelsLike:36,humidity:85,windspeed:1.5,visibility:"8.0",wmoCode:80},
+  "belo horizonte":{name:"Belo Horizonte",country:"Brasil",temp:23,feelsLike:22,humidity:65,windspeed:2.2,visibility:"12.0",wmoCode:1},
+  "curitiba":{name:"Curitiba",country:"Brasil",temp:18,feelsLike:16,humidity:72,windspeed:3.0,visibility:"11.0",wmoCode:2},
+  "porto alegre":{name:"Porto Alegre",country:"Brasil",temp:20,feelsLike:18,humidity:68,windspeed:3.5,visibility:"12.0",wmoCode:1},
+  // Latinoamérica
+  "madrid":{name:"Madrid",country:"España",temp:18,feelsLike:16,humidity:45,windspeed:3.5,visibility:"15.0",wmoCode:0},
+  "tokyo":{name:"Tokyo",country:"Japón",temp:20,feelsLike:19,humidity:70,windspeed:2.8,visibility:"12.0",wmoCode:3},
+  "parís":{name:"París",country:"Francia",temp:15,feelsLike:13,humidity:72,windspeed:4.0,visibility:"11.0",wmoCode:61},
+  "paris":{name:"París",country:"Francia",temp:15,feelsLike:13,humidity:72,windspeed:4.0,visibility:"11.0",wmoCode:61},
+  "new york":{name:"New York",country:"EEUU",temp:12,feelsLike:9,humidity:55,windspeed:5.2,visibility:"14.0",wmoCode:2},
+  "lima":{name:"Lima",country:"Perú",temp:19,feelsLike:18,humidity:85,windspeed:1.8,visibility:"6.0",wmoCode:45},
+  "buenos aires":{name:"Buenos Aires",country:"Argentina",temp:22,feelsLike:21,humidity:58,windspeed:3.0,visibility:"13.0",wmoCode:0},
+  "santiago":{name:"Santiago",country:"Chile",temp:17,feelsLike:15,humidity:50,windspeed:2.8,visibility:"14.0",wmoCode:0},
+  "ciudad de méxico":{name:"Ciudad de México",country:"México",temp:20,feelsLike:19,humidity:55,windspeed:2.0,visibility:"10.0",wmoCode:2},
+  "ciudad de mexico":{name:"Ciudad de México",country:"México",temp:20,feelsLike:19,humidity:55,windspeed:2.0,visibility:"10.0",wmoCode:2},
+  "mexico":{name:"Ciudad de México",country:"México",temp:20,feelsLike:19,humidity:55,windspeed:2.0,visibility:"10.0",wmoCode:2},
+  "caracas":{name:"Caracas",country:"Venezuela",temp:23,feelsLike:24,humidity:72,windspeed:1.5,visibility:"10.0",wmoCode:1},
+  "quito":{name:"Quito",country:"Ecuador",temp:15,feelsLike:13,humidity:78,windspeed:2.5,visibility:"9.0",wmoCode:61},
+  "la paz":{name:"La Paz",country:"Bolivia",temp:10,feelsLike:7,humidity:60,windspeed:3.0,visibility:"12.0",wmoCode:2},
+  "montevideo":{name:"Montevideo",country:"Uruguay",temp:18,feelsLike:16,humidity:70,windspeed:4.0,visibility:"13.0",wmoCode:1},
+  "asunción":{name:"Asunción",country:"Paraguay",temp:28,feelsLike:30,humidity:65,windspeed:2.5,visibility:"12.0",wmoCode:0},
+  "asuncion":{name:"Asunción",country:"Paraguay",temp:28,feelsLike:30,humidity:65,windspeed:2.5,visibility:"12.0",wmoCode:0},
+  "guayaquil":{name:"Guayaquil",country:"Ecuador",temp:29,feelsLike:33,humidity:80,windspeed:2.0,visibility:"10.0",wmoCode:80},
+  "london":{name:"London",country:"Reino Unido",temp:12,feelsLike:9,humidity:75,windspeed:5.0,visibility:"11.0",wmoCode:3},
+  "londres":{name:"Londres",country:"Reino Unido",temp:12,feelsLike:9,humidity:75,windspeed:5.0,visibility:"11.0",wmoCode:3},
+  "berlin":{name:"Berlín",country:"Alemania",temp:10,feelsLike:7,humidity:68,windspeed:4.5,visibility:"12.0",wmoCode:2},
+  "berlín":{name:"Berlín",country:"Alemania",temp:10,feelsLike:7,humidity:68,windspeed:4.5,visibility:"12.0",wmoCode:2},
+  "roma":{name:"Roma",country:"Italia",temp:19,feelsLike:17,humidity:58,windspeed:3.0,visibility:"14.0",wmoCode:0},
+  "rome":{name:"Roma",country:"Italia",temp:19,feelsLike:17,humidity:58,windspeed:3.0,visibility:"14.0",wmoCode:0},
+};
+
+const DEMO_POKEMON={
+  pikachu:{id:25,name:"pikachu",height:4,weight:60,types:[{type:{name:"electric"}}],abilities:[{ability:{name:"static"},is_hidden:false},{ability:{name:"lightning-rod"},is_hidden:true}],stats:[{stat:{name:"hp"},base_stat:35},{stat:{name:"attack"},base_stat:55},{stat:{name:"defense"},base_stat:40},{stat:{name:"special-attack"},base_stat:50},{stat:{name:"special-defense"},base_stat:50},{stat:{name:"speed"},base_stat:90}],sprites:{other:{"official-artwork":{front_default:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"}}}},
+  charizard:{id:6,name:"charizard",height:17,weight:905,types:[{type:{name:"fire"}},{type:{name:"flying"}}],abilities:[{ability:{name:"blaze"},is_hidden:false},{ability:{name:"solar-power"},is_hidden:true}],stats:[{stat:{name:"hp"},base_stat:78},{stat:{name:"attack"},base_stat:84},{stat:{name:"defense"},base_stat:78},{stat:{name:"special-attack"},base_stat:109},{stat:{name:"special-defense"},base_stat:85},{stat:{name:"speed"},base_stat:100}],sprites:{other:{"official-artwork":{front_default:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png"}}}},
+  bulbasaur:{id:1,name:"bulbasaur",height:7,weight:69,types:[{type:{name:"grass"}},{type:{name:"poison"}}],abilities:[{ability:{name:"overgrow"},is_hidden:false},{ability:{name:"chlorophyll"},is_hidden:true}],stats:[{stat:{name:"hp"},base_stat:45},{stat:{name:"attack"},base_stat:49},{stat:{name:"defense"},base_stat:49},{stat:{name:"special-attack"},base_stat:65},{stat:{name:"special-defense"},base_stat:65},{stat:{name:"speed"},base_stat:45}],sprites:{other:{"official-artwork":{front_default:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"}}}},
+  mewtwo:{id:150,name:"mewtwo",height:20,weight:1220,types:[{type:{name:"psychic"}}],abilities:[{ability:{name:"pressure"},is_hidden:false},{ability:{name:"unnerve"},is_hidden:true}],stats:[{stat:{name:"hp"},base_stat:106},{stat:{name:"attack"},base_stat:110},{stat:{name:"defense"},base_stat:90},{stat:{name:"special-attack"},base_stat:154},{stat:{name:"special-defense"},base_stat:90},{stat:{name:"speed"},base_stat:130}],sprites:{other:{"official-artwork":{front_default:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png"}}}},
+  gengar:{id:94,name:"gengar",height:15,weight:405,types:[{type:{name:"ghost"}},{type:{name:"poison"}}],abilities:[{ability:{name:"cursed-body"},is_hidden:false}],stats:[{stat:{name:"hp"},base_stat:60},{stat:{name:"attack"},base_stat:65},{stat:{name:"defense"},base_stat:60},{stat:{name:"special-attack"},base_stat:130},{stat:{name:"special-defense"},base_stat:75},{stat:{name:"speed"},base_stat:110}],sprites:{other:{"official-artwork":{front_default:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"}}}},
+  eevee:{id:133,name:"eevee",height:3,weight:65,types:[{type:{name:"normal"}}],abilities:[{ability:{name:"run-away"},is_hidden:false},{ability:{name:"adaptability"},is_hidden:false},{ability:{name:"anticipation"},is_hidden:true}],stats:[{stat:{name:"hp"},base_stat:55},{stat:{name:"attack"},base_stat:55},{stat:{name:"defense"},base_stat:50},{stat:{name:"special-attack"},base_stat:45},{stat:{name:"special-defense"},base_stat:65},{stat:{name:"speed"},base_stat:55}],sprites:{other:{"official-artwork":{front_default:"https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png"}}}},
+};
+// alias numéricos
+DEMO_POKEMON["25"]=DEMO_POKEMON.pikachu;
+DEMO_POKEMON["6"]=DEMO_POKEMON.charizard;
+DEMO_POKEMON["1"]=DEMO_POKEMON.bulbasaur;
+DEMO_POKEMON["150"]=DEMO_POKEMON.mewtwo;
+DEMO_POKEMON["94"]=DEMO_POKEMON.gengar;
+DEMO_POKEMON["133"]=DEMO_POKEMON.eevee;
+
+/* ─── WMO ─── */
+const WMO={0:{desc:"Cielo despejado",icon:"☀️"},1:{desc:"Principalmente despejado",icon:"🌤️"},2:{desc:"Parcialmente nublado",icon:"⛅"},3:{desc:"Nublado",icon:"☁️"},45:{desc:"Neblina",icon:"🌫️"},48:{desc:"Escarcha",icon:"🌫️"},51:{desc:"Llovizna ligera",icon:"🌦️"},53:{desc:"Llovizna moderada",icon:"🌦️"},55:{desc:"Llovizna intensa",icon:"🌧️"},61:{desc:"Lluvia ligera",icon:"🌧️"},63:{desc:"Lluvia moderada",icon:"🌧️"},65:{desc:"Lluvia intensa",icon:"🌧️"},71:{desc:"Nieve ligera",icon:"🌨️"},80:{desc:"Chubascos",icon:"🌦️"},95:{desc:"Tormenta eléctrica",icon:"⛈️"}};
+
+/* ─── GALERÍA ─── */
+const gDOM={
+  grid:document.getElementById('gallery-grid'),loader:document.getElementById('gallery-loader'),
+  error:document.getElementById('gallery-error'),errMsg:document.getElementById('gallery-error-msg'),
+  count:document.getElementById('gallery-count'),btn:document.getElementById('btn-load-gallery')
+};
+
+function renderGallery(photos){
+  gDOM.grid.innerHTML='';
+  const frag=document.createDocumentFragment();
+  photos.forEach(photo=>{
+    const imgUrl=`https://picsum.photos/seed/${photo.id}/600/400`;
+    const card=document.createElement('article');
+    card.className='img-card';
+    const thumb=document.createElement('div');
+    thumb.className='img-thumb';
+    const img=document.createElement('img');
+    img.src=imgUrl; img.alt=photo.title; img.loading='lazy';
+    img.onerror=()=>{img.src=`https://picsum.photos/600/400?random=${photo.id}`};
+    thumb.appendChild(img);
+    const info=document.createElement('div');
+    info.className='img-info';
+    info.innerHTML=`<div class="img-meta"><span class="img-badge">Fotografía #${photo.id}</span><span class="img-album">Álbum ${photo.albumId}</span></div><p class="img-title">${photo.title.charAt(0).toUpperCase()+photo.title.slice(1)}</p>`;
+    card.appendChild(thumb); card.appendChild(info);
+    frag.appendChild(card);
+  });
+  gDOM.grid.appendChild(frag);
+  gDOM.count.textContent=`${photos.length} fotografías cargadas`;
+}
+
+const galleryApp={
+  async load(){
+    gDOM.btn.disabled=true; gDOM.btn.textContent='Cargando…';
+    gDOM.error.classList.add('hidden'); gDOM.loader.classList.remove('hidden');
+    try{
+      let photos;
+      try{
+        const r=await Promise.race([
+          fetch('https://jsonplaceholder.typicode.com/photos?_limit=20'),
+          new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),4000))
+        ]);
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        photos=await r.json();
+      }catch{
+        photos=DEMO_PHOTOS; // fallback
+      }
+      renderGallery(photos);
+    }catch(e){
+      gDOM.errMsg.textContent='No se pudieron cargar las fotografías. '+e.message;
+      gDOM.error.classList.remove('hidden');
+    }finally{
+      gDOM.loader.classList.add('hidden');
+      gDOM.btn.disabled=false;
+      gDOM.btn.innerHTML='<span>↺</span> Recargar';
+    }
+  }
+};
+gDOM.btn.addEventListener('click',()=>galleryApp.load());
+
+/* ─── CLIMA ─── */
+const wDOM={
+  input:document.getElementById('city-input'),btn:document.getElementById('btn-search-weather'),
+  val:document.getElementById('weather-validation'),loader:document.getElementById('weather-loader'),
+  error:document.getElementById('weather-error'),errMsg:document.getElementById('weather-error-msg'),
+  card:document.getElementById('weather-card'),city:document.getElementById('weather-city'),
+  country:document.getElementById('weather-country'),emoji:document.getElementById('weather-emoji'),
+  temp:document.getElementById('weather-temp'),desc:document.getElementById('weather-desc'),
+  feels:document.getElementById('weather-feels'),humidity:document.getElementById('weather-humidity'),
+  wind:document.getElementById('weather-wind'),visibility:document.getElementById('weather-visibility')
+};
+
+function renderWeather(d){
+  const wmo=WMO[d.wmoCode]||{desc:'Clima desconocido',icon:'🌡️'};
+  wDOM.city.textContent=d.name; wDOM.country.textContent='📍 '+d.country;
+  wDOM.temp.textContent=Math.round(d.temp); wDOM.desc.textContent=wmo.desc;
+  wDOM.feels.textContent=Math.round(d.feelsLike)+'°C';
+  wDOM.humidity.textContent=d.humidity+'%';
+  wDOM.wind.textContent=d.windspeed+' m/s';
+  wDOM.visibility.textContent=d.visibility+' km';
+  wDOM.emoji.textContent=wmo.icon;
+  wDOM.card.classList.remove('hidden');
+}
+
+function setWUI(s){
+  [wDOM.loader,wDOM.error,wDOM.card].forEach(el=>el.classList.add('hidden'));
+  if(s==='loading')wDOM.loader.classList.remove('hidden');
+  if(s==='error')wDOM.error.classList.remove('hidden');
+  if(s==='success')wDOM.card.classList.remove('hidden');
+}
+
+const weatherApp={
+  async search(){
+    const city=wDOM.input.value.trim();
+    if(!city){wDOM.val.textContent='⚠ Por favor escribe el nombre de una ciudad.';wDOM.val.classList.remove('hidden');return;}
+    wDOM.val.classList.add('hidden'); setWUI('loading'); wDOM.btn.disabled=true;
+    try{
+      let data;
+      try{
+        const geoR=await Promise.race([
+          fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=es&format=json`),
+          new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),4000))
+        ]);
+        if(!geoR.ok)throw new Error('geo error');
+        const geo=await geoR.json();
+        if(!geo.results||!geo.results.length)throw new Error('not found');
+        const loc=geo.results[0];
+        const wxR=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current_weather=true&hourly=relativehumidity_2m,apparent_temperature,visibility&timezone=auto&forecast_days=1&wind_speed_unit=ms`);
+        const wx=await wxR.json();
+        const cw=wx.current_weather;
+        const idx=0;
+        data={name:loc.name,country:loc.country,temp:cw.temperature,wmoCode:cw.weathercode,windspeed:cw.windspeed,feelsLike:wx.hourly.apparent_temperature[idx],humidity:wx.hourly.relativehumidity_2m[idx],visibility:(wx.hourly.visibility[idx]/1000).toFixed(1)};
+      }catch{
+        const key=city.toLowerCase();
+        if(!DEMO_WEATHER[key])throw new Error(`"${city}" no está en el demo offline. Abre el archivo en tu propio navegador para buscar cualquier ciudad del mundo con la API real.`);
+        data=DEMO_WEATHER[key];
+      }
+      renderWeather(data); setWUI('success');
+    }catch(e){wDOM.errMsg.textContent=e.message; setWUI('error');}
+    finally{wDOM.btn.disabled=false;}
+  }
+};
+wDOM.btn.addEventListener('click',()=>weatherApp.search());
+wDOM.input.addEventListener('keydown',e=>{if(e.key==='Enter')weatherApp.search()});
+
+/* ─── POKÉDEX ─── */
+const TYPE_CL={fire:'type-fire',water:'type-water',grass:'type-grass',electric:'type-electric',psychic:'type-psychic',ice:'type-ice',dragon:'type-dragon',dark:'type-dark',fairy:'type-fairy',fighting:'type-fighting',poison:'type-poison',ground:'type-ground',rock:'type-rock',bug:'type-bug',ghost:'type-ghost',steel:'type-steel',flying:'type-flying',normal:'type-normal'};
+const STAT_N={'hp':'HP','attack':'Ataque','defense':'Defensa','special-attack':'Atq. Esp.','special-defense':'Def. Esp.','speed':'Velocidad'};
+
+const pDOM={
+  input:document.getElementById('pokemon-input'),btn:document.getElementById('btn-search-pokemon'),
+  val:document.getElementById('pokemon-validation'),loader:document.getElementById('pokemon-loader'),
+  error:document.getElementById('pokemon-error'),errMsg:document.getElementById('pokemon-error-msg'),
+  card:document.getElementById('pokemon-card'),img:document.getElementById('pokemon-img'),
+  id:document.getElementById('pokemon-id'),name:document.getElementById('pokemon-name'),
+  types:document.getElementById('pokemon-types'),height:document.getElementById('pokemon-height'),
+  weight:document.getElementById('pokemon-weight'),abilities:document.getElementById('pokemon-abilities-list'),
+  stats:document.getElementById('pokemon-stats-bars')
+};
+
+function renderPokemon(p){
+  const imgUrl=p.sprites.other?.['official-artwork']?.front_default||p.sprites.front_default||'';
+  pDOM.img.src=imgUrl; pDOM.img.alt=p.name;
+  pDOM.id.textContent=`#${String(p.id).padStart(3,'0')}`;
+  pDOM.name.textContent=p.name;
+  pDOM.types.innerHTML='';
+  p.types.forEach(({type})=>{
+    const b=document.createElement('span');
+    b.className=`type-badge ${TYPE_CL[type.name]||''}`;
+    b.textContent=type.name;
+    pDOM.types.appendChild(b);
+  });
+  pDOM.height.textContent=`${(p.height/10).toFixed(1)} m`;
+  pDOM.weight.textContent=`${(p.weight/10).toFixed(1)} kg`;
+  pDOM.abilities.innerHTML='';
+  p.abilities.forEach(({ability,is_hidden})=>{
+    const t=document.createElement('span');
+    t.className='ability-tag';
+    t.textContent=is_hidden?`${ability.name} (oculta)`:ability.name;
+    pDOM.abilities.appendChild(t);
+  });
+  pDOM.stats.innerHTML='';
+  p.stats.forEach(({stat,base_stat})=>{
+    const pct=Math.round((base_stat/255)*100);
+    const color=base_stat<50?'#ff4747':base_stat<90?'#f5c518':'#47ff9c';
+    const row=document.createElement('div');
+    row.className='stat-row';
+    row.innerHTML=`<span class="stat-row-name">${STAT_N[stat.name]||stat.name}</span><span class="stat-row-val">${base_stat}</span><div class="stat-bar-bg"><div class="stat-bar-fill" style="width:0%;background:${color}" data-target="${pct}"></div></div>`;
+    pDOM.stats.appendChild(row);
+  });
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    document.querySelectorAll('.stat-bar-fill').forEach(b=>b.style.width=b.dataset.target+'%');
+  }));
+  pDOM.card.classList.remove('hidden');
+}
+
+function setPUI(s){
+  [pDOM.loader,pDOM.error,pDOM.card].forEach(el=>el.classList.add('hidden'));
+  if(s==='loading')pDOM.loader.classList.remove('hidden');
+  if(s==='error')pDOM.error.classList.remove('hidden');
+  if(s==='success')pDOM.card.classList.remove('hidden');
+}
+
+const pokedexApp={
+  async search(){
+    const q=pDOM.input.value.trim();
+    if(!q){pDOM.val.textContent='⚠ Ingresa el nombre o número del Pokémon.';pDOM.val.classList.remove('hidden');return;}
+    pDOM.val.classList.add('hidden'); setPUI('loading'); pDOM.btn.disabled=true;
+    try{
+      let pokemon;
+      try{
+        const r=await Promise.race([
+          fetch(`https://pokeapi.co/api/v2/pokemon/${q.toLowerCase()}`),
+          new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),4000))
+        ]);
+        if(r.status===404)throw new Error('not found');
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        pokemon=await r.json();
+      }catch{
+        const key=q.toLowerCase();
+        if(!DEMO_POKEMON[key])throw new Error(`"${q}" no encontrado. Prueba con: pikachu, charizard, bulbasaur, mewtwo, gengar, eevee (o los números 1/6/25/94/133/150).`);
+        pokemon=DEMO_POKEMON[key];
+      }
+      renderPokemon(pokemon); setPUI('success');
+    }catch(e){pDOM.errMsg.textContent=e.message; setPUI('error');}
+    finally{pDOM.btn.disabled=false;}
+  }
+};
+pDOM.btn.addEventListener('click',()=>pokedexApp.search());
+pDOM.input.addEventListener('keydown',e=>{if(e.key==='Enter')pokedexApp.search()});
+</script>
+</body>
+</html>
